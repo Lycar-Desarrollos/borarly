@@ -85,7 +85,7 @@ export default function DevolucionesPage() {
             <h2 className="text-xl font-bold">Procesamiento de Reembolso</h2>
           </div>
           <p className="text-muted-foreground">
-            Una vez recibido y verificado el estado del producto en nuestro almacén, procederemos con el reembolso. El tiempo de procesamiento del reembolso es de aproximadamente <strong>15 días hábiles</strong>. En pagos realizados con tarjeta de crédito o débito, el reembolso se gestiona directamente al método original de pago a través de nuestra pasarela de pagos <strong>Openpay (Grupo BBVA)</strong>, pudiendo reflejarse conforme a los tiempos del banco emisor.
+            Una vez recibido y verificado el estado del producto en nuestro almacén, procederemos con el reembolso. El tiempo de procesamiento del reembolso es de aproximadamente <strong>15 días hábiles</strong>. En pagos realizados con tarjeta de crédito o débito, el reembolso se gestiona directamente al método original de pago a través de nuestra pasarela de pagos <strong>Openpay</strong>, pudiendo reflejarse conforme a los tiempos del banco emisor.
           </p>
         </div>
       </div>
