@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 
-import { Scale, Users, ShoppingBag, ShieldAlert, ArrowLeft } from 'lucide-react';
+import { Scale, Users, ShoppingBag, ShieldAlert, ArrowLeft, CreditCard } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
 export const metadata: Metadata = {
   title: 'Términos y Condiciones',
-  description: 'Términos y condiciones de uso de Borarly Mayorista. Condiciones de venta, pago, envío y garantías.',
+  description: 'Términos y condiciones de uso de Borarly Mayorista. Condiciones de venta, pagos seguros mediante Openpay (Grupo BBVA), envío y garantías.',
 };
 
 export default function TerminosPage() {
@@ -48,6 +48,22 @@ export default function TerminosPage() {
 
         <section>
           <div className="flex items-center gap-3 mb-4">
+            <CreditCard className="w-6 h-6 text-primary" />
+            <h2 className="text-2xl font-bold">Métodos de Pago y Procesamiento Seguro (Openpay BBVA)</h2>
+          </div>
+          <p className="text-muted-foreground leading-relaxed">
+            Los pagos en línea con tarjetas de crédito y débito (Visa, Mastercard, American Express y Carnet), así como los pagos en efectivo en tiendas afiliadas (Red Paynet), son procesados de forma segura mediante la pasarela de pagos <strong>Openpay (Grupo BBVA México)</strong>. También aceptamos transferencia electrónica SPEI.
+          </p>
+          <ul className="list-disc list-inside mt-3 space-y-2 text-muted-foreground">
+            <li>Borarly no almacena datos bancarios ni información sensible de tarjetas; toda operación se tokeniza directamente con Openpay bajo estándares <strong>PCI-DSS</strong> y cifrado SSL de 256 bits.</li>
+            <li>Las compras con tarjeta pueden requerir validación bancaria <strong>3D Secure</strong> y filtros antifraude para confirmar la autorización del tarjetahabiente.</li>
+            <li>El tratamiento de datos personales relacionados con el pago se rige por nuestro <Link href="/politicas/privacidad" className="text-primary underline font-medium">Aviso de Privacidad</Link> y el de Openpay.</li>
+            <li>Las devoluciones y reembolsos se rigen por nuestra <Link href="/politicas/devoluciones" className="text-primary underline font-medium">Política de Devoluciones</Link>.</li>
+          </ul>
+        </section>
+
+        <section>
+          <div className="flex items-center gap-3 mb-4">
             <ShieldAlert className="w-6 h-6 text-primary" />
             <h2 className="text-2xl font-bold">Limitación de Responsabilidad</h2>
           </div>
@@ -68,9 +84,9 @@ export default function TerminosPage() {
       </div>
 
       <footer className="mt-12 pt-8 border-t text-sm text-muted-foreground text-center">
-        <p>Última actualización: Abril 2024</p>
-        <p className="mt-2 text-xs">Si tiene dudas sobre estos términos, por favor contáctenos antes de realizar su compra.</p>
-        <p className="mt-4">&copy; Borarly Mayorista Tecnológico.</p>
+        <p>Última actualización: Noviembre 2026</p>
+        <p className="mt-2 text-xs">Si tiene dudas sobre estos términos, por favor contáctenos en <strong>ventas@borarly.com</strong> antes de realizar su compra.</p>
+        <p className="mt-4">&copy; {new Date().getFullYear()} Borarly Mayorista Tecnológico.</p>
       </footer>
     </div>
   );
