@@ -82,22 +82,14 @@ export const SpeiChip = (
 );
 
 export const OpenpayChip = (
-  <Chip label="Openpay by BBVA" className="w-[70px] p-0.5">
-    <svg className="h-full w-full" viewBox="0 0 68 32" fill="none" aria-hidden="true">
-      <rect width="68" height="32" rx="4" fill="#ffffff" />
-      <circle cx="11" cy="16" r="4.5" stroke="#004481" strokeWidth="2.4" />
-      <circle cx="14.5" cy="12.5" r="1.8" fill="#00A9E0" />
-      <text x="19" y="19" fill="#004481" fontSize="10.5" fontWeight="800" fontFamily="system-ui, sans-serif" letterSpacing="-0.3">
-        openpay
-      </text>
-    </svg>
+  <Chip label="Openpay by BBVA" className="w-[96px] px-1.5 py-0.5 bg-white">
+    <img src="/logos/openpay-by-bbva.jpg" alt="Openpay by BBVA" className="h-full w-full object-contain" />
   </Chip>
 );
 
 const PAYMENT_LOGOS = [
   { key: 'spei', el: SpeiChip },
   { key: 'oxxo', el: OxxoChip },
-  { key: 'bbva', el: BbvaChip },
   { key: 'visa', el: VisaChip },
   { key: 'mastercard', el: MastercardChip },
   { key: 'amex', el: AmexChip },

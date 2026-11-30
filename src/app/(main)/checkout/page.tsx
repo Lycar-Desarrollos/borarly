@@ -1053,7 +1053,7 @@ export default function CheckoutPage() {
                           <p className="text-xs text-muted-foreground">Aceptamos todas las tarjetas de crédito y débito nacionales e internacionales</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {BbvaChip}
+                          {OpenpayChip}
                           {VisaChip}
                           {MastercardChip}
                           {AmexChip}
@@ -1184,12 +1184,11 @@ export default function CheckoutPage() {
                         )}
                       </Button>
 
-                      {/* Sellos Oficiales de Respaldo Bancario Openpay BBVA */}
+                      {/* Sello Oficial Openpay by BBVA */}
                       <div className="pt-4 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-2">
                           <span className="text-[11px] text-muted-foreground/80">Transacciones realizadas vía:</span>
                           {OpenpayChip}
-                          {BbvaChip}
                         </div>
                         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/90">
                           <ShieldCheck className="w-4 h-4 text-green-500 shrink-0" />
