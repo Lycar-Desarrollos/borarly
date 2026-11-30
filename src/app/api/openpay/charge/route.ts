@@ -111,12 +111,17 @@ export async function POST(req: NextRequest) {
       customer: openpayCustomer,
     };
 
-    if (use_3d_secure && redirect_url) {
-      baseCardPayload.use_3d_secure = 'true';
+    const effectiveRedirectUrl =
+      redirect_url || 'https://borarly.com/checkout?openpay_3ds=1';
+
+    if (use_3d_secure) {
+      baseCardPayload.use_3d_secure = true;
+      baseCardPayload.redirect_url = effectiveRedirectUrl;
+    } else if (redirect_url) {
       baseCardPayload.redirect_url = redirect_url;
     }
 
-    let res = await fetch(`${baseUrl}/charges`, {
+    const res = await fetch(`${baseUrl}/charges`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -125,30 +130,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify(baseCardPayload),
     });
 
-    let data = await res.json();
-
-    // Si en Sandbox la cuenta aún no tiene habilitado el emulador 3D Secure y Openpay devuelve error 1003/3006 por use_3d_secure,
-    // reintentamos el cargo directo (con token_id + device_session_id) para permitir las pruebas de certificación en Sandbox.
-    if (
-      !res.ok &&
-      use_3d_secure &&
-      (data?.error_code === 1003 ||
-        String(data?.description || '').toLowerCase().includes('3d'))
-    ) {
-      const directPayload = { ...baseCardPayload };
-      delete directPayload.use_3d_secure;
-      delete directPayload.redirect_url;
-
-      res = await fetch(`${baseUrl}/charges`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: authHeader,
-        },
-        body: JSON.stringify(directPayload),
-      });
-      data = await res.json();
-    }
+    const data = await res.json();
 
     if (!res.ok) {
       return NextResponse.json(
