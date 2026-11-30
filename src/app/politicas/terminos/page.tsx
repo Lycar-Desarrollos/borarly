@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 
 export const metadata: Metadata = {
   title: 'Términos y Condiciones',
-  description: 'Términos y condiciones de uso de Borarly Mayorista. Condiciones de venta, pagos seguros mediante Openpay, envío y garantías.',
+  description: 'Términos y condiciones de uso de Borarly Mayorista. Condiciones de venta, pagos seguros mediante Openpay BBVA, envío y garantías.',
 };
 
 export default function TerminosPage() {
@@ -49,10 +49,10 @@ export default function TerminosPage() {
         <section>
           <div className="flex items-center gap-3 mb-4">
             <CreditCard className="w-6 h-6 text-primary" />
-            <h2 className="text-2xl font-bold">Métodos de Pago y Procesamiento Seguro (Openpay)</h2>
+            <h2 className="text-2xl font-bold">Métodos de Pago y Procesamiento Seguro (Openpay BBVA)</h2>
           </div>
           <p className="text-muted-foreground leading-relaxed">
-            Los pagos en línea con tarjetas de crédito y débito (Visa, Mastercard, American Express y Carnet), así como los pagos en efectivo en tiendas afiliadas (Red Paynet), son procesados de forma segura mediante la pasarela de pagos <strong>Openpay</strong>. También aceptamos transferencia electrónica SPEI.
+            Los pagos en línea con tarjetas de crédito y débito (Visa, Mastercard, American Express y Carnet), así como los pagos en efectivo en tiendas afiliadas (Red Paynet), son procesados de forma segura mediante la pasarela de pagos <strong>Openpay BBVA</strong>. También aceptamos transferencia electrónica SPEI.
           </p>
           <ul className="list-disc list-inside mt-3 space-y-2 text-muted-foreground">
             <li>Borarly no almacena datos bancarios ni información sensible de tarjetas; toda operación se tokeniza directamente con Openpay bajo estándares <strong>PCI-DSS</strong> y cifrado SSL de 256 bits.</li>
