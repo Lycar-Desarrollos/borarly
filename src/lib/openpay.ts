@@ -37,49 +37,35 @@ export function getPaynetPdfUrl(reference: string): string {
 }
 
 /**
- * Traduce los códigos de error oficiales de Openpay a mensajes claros para el comprador.
+ * Traduce los códigos de error oficiales de Openpay a mensajes genéricos y seguros
+ * para el comprador (sin exponer motivos sensibles bancarios ni de prevención de fraude).
  */
-export function translateOpenpayError(errorCode?: number, fallbackDesc?: string): string {
+export function translateOpenpayError(errorCode?: number, _fallbackDesc?: string): string {
   switch (errorCode) {
     case 1001:
-      return 'El formato de uno de los campos de la tarjeta o cliente no es válido.';
     case 1003:
-      return 'La operación no se pudo procesar con los parámetros enviados.';
+      return 'No se pudo procesar el pago. Verifica los datos ingresados e intenta nuevamente.';
     case 2004:
-      return 'El dígito verificador del número de tarjeta no es válido.';
     case 2005:
-      return 'La fecha de expiración de la tarjeta es anterior a la fecha actual.';
     case 2006:
-      return 'El código de seguridad (CVV2) es obligatorio.';
     case 2007:
-      return 'El número de tarjeta es exclusivo de pruebas y solo puede usarse en Sandbox.';
     case 2008:
-      return 'La tarjeta consultada no es válida para puntos.';
     case 2009:
-      return 'El código de seguridad (CVV2) no es válido.';
+      return 'Verifica los datos de tu tarjeta e intenta nuevamente.';
     case 2010:
-      return 'La autenticación 3D Secure falló o fue cancelada.';
+      return 'La tarjeta fue rechazada. No se pudo completar la validación de seguridad, intenta con otra tarjeta.';
     case 3001:
-      return 'La tarjeta fue declinada por el banco emisor. Intenta con otra tarjeta o comunícate con tu banco.';
     case 3002:
-      return 'La tarjeta ha expirado.';
     case 3003:
-      return 'La tarjeta no tiene fondos suficientes.';
     case 3004:
-      return 'La tarjeta ha sido identificada como una tarjeta robada o bloqueada.';
     case 3005:
-      return 'La transacción fue rechazada por el sistema de prevención de fraude.';
     case 3006:
-      return 'La operación no está permitida para este cliente o esta transacción.';
     case 3009:
-      return 'La tarjeta fue reportada como extraviada.';
     case 3010:
-      return 'El banco ha restringido la tarjeta.';
     case 3011:
-      return 'El banco ha solicitado que la tarjeta sea retenida. Contacta a tu banco.';
     case 3012:
-      return 'Se requiere solicitar al banco autorización para realizar este pago.';
+      return 'La tarjeta fue rechazada. Por favor intenta con otra tarjeta o comunícate con tu banco.';
     default:
-      return fallbackDesc || 'No se pudo procesar el pago con Openpay. Verifica tus datos e intenta de nuevo.';
+      return 'La tarjeta fue rechazada. Por favor intenta con otra tarjeta o comunícate con tu banco.';
   }
 }
