@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 
 export const metadata: Metadata = {
   title: 'Aviso de Privacidad',
-  description: 'Aviso de privacidad de Borarly Mayorista conforme a la LFPDPPP, incluyendo el tratamiento y transferencia segura de datos de pago mediante Openpay BBVA.',
+  description: 'Aviso de privacidad de Borarly Mayorista conforme a la LFPDPPP, incluyendo el tratamiento y transferencia segura de datos de pago mediante Openpay.',
 };
 
 export default function PrivacidadPage() {
@@ -57,10 +57,10 @@ export default function PrivacidadPage() {
         <section className="bg-primary/5 p-8 rounded-3xl border border-primary/20">
           <div className="flex items-center gap-3 mb-4">
             <CreditCard className="w-6 h-6 text-primary" />
-            <h2 className="text-2xl font-bold">3. Procesamiento de Pagos con Openpay BBVA y Transferencia de Datos</h2>
+            <h2 className="text-2xl font-bold">3. Procesamiento de Pagos con Openpay y Transferencia de Datos</h2>
           </div>
           <p className="text-muted-foreground leading-relaxed">
-            Los pagos realizados en <strong>borarly.com</strong> con tarjetas de crédito y débito (Visa, Mastercard, American Express y Carnet), así como pagos en efectivo en tiendas afiliadas (Red Paynet), son procesados a través de la pasarela de pagos <strong>Openpay BBVA (Openpay, S.A.P.I. de C.V.)</strong>.
+            Los pagos realizados en <strong>borarly.com</strong> con tarjetas de crédito y débito (Visa, Mastercard, American Express y Carnet), así como pagos en efectivo en tiendas afiliadas (Red Paynet), son procesados a través de la pasarela de pagos <strong>Openpay (Openpay, S.A.P.I. de C.V.)</strong>.
           </p>
           <ul className="list-disc list-inside mt-4 space-y-2 text-muted-foreground">
             <li>
