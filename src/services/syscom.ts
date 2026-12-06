@@ -20,16 +20,16 @@ const FALLBACK_SYSCOM_TOKEN = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzY29wZXMi
 
 const FALLBACK_L1_RAW: { id: string; nombre: string }[] = [
   { id: '22', nombre: 'Videovigilancia' },
-  { id: '26', nombre: 'Redes e IT' },
-  { id: '37', nombre: 'Control de Acceso' },
   { id: '25', nombre: 'Radiocomunicación' },
+  { id: '26', nombre: 'Redes e IT' },
+  { id: '27', nombre: 'GPS, Telemática y Equipamiento Vehicular' },
   { id: '30', nombre: 'Energía y Climatización' },
   { id: '32', nombre: 'Automatización e Intrusión' },
+  { id: '37', nombre: 'Control de Acceso' },
   { id: '38', nombre: 'Detección de Fuego' },
+  { id: '42', nombre: 'Herramientas, Ferretería y Material Eléctrico' },
   { id: '65811', nombre: 'Cableado Estructurado' },
   { id: '66523', nombre: 'Audio y Video Profesional' },
-  { id: '27', nombre: 'GPS, Telemática y Equipamiento Vehicular' },
-  { id: '42', nombre: 'Herramientas, Ferretería y Material Eléctrico' },
   { id: '66630', nombre: 'Industria / BMS / Robots' },
   { id: '67040', nombre: 'Retail y Punto de Venta' },
 ];
@@ -120,7 +120,7 @@ async function safeJson(res: Response) {
 /**
  * Convierte el formato crudo de Syscom a nuestro formato local `Product`
  */
-function mapearProductoSyscom(p: any, exchangeRate: number, vatRate: number, profitMargin: number = 0): Product {
+function mapearProductoSyscom(p: any, exchangeRate: number, vatRate: number = 0.16, profitMargin: number = 0.25): Product {
     // Si img_portada no viene, buscamos en el array de imágenes si existe
     let miImagen = p.img_portada;
     if (!miImagen && p.imagenes && p.imagenes.length > 0) {
@@ -147,11 +147,13 @@ function mapearProductoSyscom(p: any, exchangeRate: number, vatRate: number, pro
     // 1. Costo Base en MXN (después de tipo de cambio)
     const costInMxn = baseMxn;
     
-    // 2. Aplicar Margen de Utilidad (ej. 0.159 para 15.9%)
-    const priceBeforeTax = costInMxn * (1 + profitMargin);
+    // 2. Aplicar Margen de Utilidad (garantizar respaldo de 25% = 0.25 si es 0 o no disponible)
+    const effectiveMargin = typeof profitMargin === 'number' && profitMargin > 0 ? profitMargin : 0.25;
+    const priceBeforeTax = costInMxn * (1 + effectiveMargin);
     
-    // 3. Aplicar IVA (ej. 0.16 para 16%)
-    const finalPrice = priceBeforeTax * (1 + vatRate);
+    // 3. Aplicar IVA (garantizar respaldo de 16% = 0.16)
+    const effectiveVat = typeof vatRate === 'number' && vatRate > 0 ? vatRate : 0.16;
+    const finalPrice = priceBeforeTax * (1 + effectiveVat);
 
     return {
         id: String(p.producto_id), 
@@ -160,7 +162,7 @@ function mapearProductoSyscom(p: any, exchangeRate: number, vatRate: number, pro
         price: parseFloat(finalPrice.toFixed(2)),
         currency: 'MXN',
         costPrice: parseFloat(costInMxn.toFixed(2)),
-        profitMargin: profitMargin,
+        profitMargin: effectiveMargin,
         imageUrls: Array.isArray(p.imagenes) && p.imagenes.length > 0 
             ? p.imagenes.map((img: any) => img.imagen || img.url || miImagen) 
             : [miImagen],
@@ -587,7 +589,7 @@ export async function getRelacionadosSyscom(productoId: string): Promise<Product
 }
 
 function buildFallbackL1Categories(): Category[] {
-    const FALLBACK_IMG = 'https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=800&auto=format&fit=crop';
+    const FALLBACK_IMG = '/images/categories/general.jpg';
     return FALLBACK_L1_RAW.map(c => ({
         id: String(c.id),
         name: c.nombre,
@@ -629,7 +631,7 @@ export async function getCategoriasSyscom(includeSubcategories = true): Promise<
         const results: Category[] = [];
 
         // Map for Premium Category Images (dynamic, based on category name instead of ID)
-        const FALLBACK_IMG = 'https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=800&auto=format&fit=crop';
+        const FALLBACK_IMG = '/images/categories/general.jpg';
 
         // Mapeamos nivel 1 - FILTRAMOS MARKETING AQUÍ TAMBIÉN
         for (const c of categoriasCrudas) {
@@ -831,16 +833,48 @@ export function getMLCategoryName(nombre: string): string {
  */
 export function getCategoryImageByName(nombre: string): string {
     const n = nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    
-    if (n.includes('video') || n.includes('camara') || n.includes('vigilancia')) return 'https://images.unsplash.com/photo-1557597774-9d273605dfa9?q=80&w=800&auto=format&fit=crop';
-    if (n.includes('acceso') || n.includes('biometrico')) return 'https://images.unsplash.com/photo-1558002038-1055907df827?q=80&w=800&auto=format&fit=crop';
-    if (n.includes('red') || n.includes('networking') || n.includes('switch')) return 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?q=80&w=800&auto=format&fit=crop';
-    if (n.includes('radio') || n.includes('comunicacion')) return 'https://images.unsplash.com/photo-1493246507139-91e8fad9978e?q=80&w=800&auto=format&fit=crop';
-    if (n.includes('cable') || n.includes('fibra') || n.includes('estructurado')) return 'https://images.unsplash.com/photo-1498084393753-b411b2d25b34?q=80&w=800&auto=format&fit=crop';
-    if (n.includes('energia') || n.includes('solar') || n.includes('ups')) return 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?q=80&w=800&auto=format&fit=crop';
-    if (n.includes('fuego') || n.includes('incendio') || n.includes('humo')) return 'https://images.unsplash.com/photo-1582139329536-e7284fece509?q=80&w=800&auto=format&fit=crop';
-    if (n.includes('intrusion') || n.includes('alarma')) return 'https://images.unsplash.com/photo-1558002038-1055907df827?q=80&w=800&auto=format&fit=crop';
-    
-    return 'https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=800&auto=format&fit=crop'; // Fallback tech
-}
+    const words = n.split(/[^a-z0-9]+/).filter(Boolean);
+    const has = (...keys: string[]) => keys.some(k => n.includes(k));
 
+    if (has('video', 'camara', 'vigilancia', 'cctv') && !has('audio')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/HANWHATECHWINWISENET/ANOL7022R/ANOL7022R-p.PNG';
+    }
+    if (has('radio')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/KENWOOD/NX1200NK/NX1200NK-p.PNG';
+    }
+    if (words.includes('redes') || words.includes('red') || has('networking', 'switch', 'wifi')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/RUIJIE/RGES209GCP/RGES209GCP-p.PNG';
+    }
+    if (has('gps', 'telematica', 'vehicul', 'rastreo')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/EPCOM/XMRDASHCAMADPLUS/XMRDASHCAMADPLUS-p.PNG';
+    }
+    if (has('energia', 'solar', 'ups', 'climatizacion')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/CYBERPOWER/OLS3000RT2UA/OLS3000RT2UA-p.PNG';
+    }
+    if (has('automatizacion', 'intrusion', 'alarma', 'domotica')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/AKUBELA/RT61D1US/RT61D1US-p.PNG';
+    }
+    if (has('acceso', 'biometric', 'cerradura')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/SAFRANMORPHO/293678628/293678628-p.PNG';
+    }
+    if (has('fuego', 'incendio', 'humo')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/NOTIFIER/NFS320/NFS320-p.PNG';
+    }
+    if (has('cable', 'fibra', 'estructurado')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/SIEMON/9T7L4E10/9T7L4E10-p.PNG';
+    }
+    if (has('audio', 'sonido', 'bocina')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=avif,fit=pad,width=220,height=220,dpr=2,quality=95,background=transparent/usuarios/fotos/BancoFotografiasSyscom/BOSEPROFESSIONAL/S1PROPLUS/S1PROPLUS-p.PNG';
+    }
+    if (has('industria', 'bms', 'robot')) {
+        return 'https://ftp3.syscom.mx/cdn-cgi/image/format=avif,fit=pad,width=220,height=220,dpr=2,quality=95,background=transparent/usuarios/fotos/BancoFotografiasSyscom/DOBOT/CR5A/CR5A-p.PNG';
+    }
+    if (has('herramienta', 'ferreteria', 'electric')) {
+        return 'https://ftp3.syscom.mx/usuarios/fotos/BancoFotografiasSyscom/AI/UPSCALE/171334/portada_0S400.PNG';
+    }
+    if (has('retail', 'punto de venta', 'pos', 'kiosco')) {
+        return 'https://ftp3.syscom.mx/usuarios/fotos/BancoFotografiasSyscom/SUNMI/D3PRO/portada_0S400.PNG';
+    }
+
+    return 'https://ftp3.syscom.mx/cdn-cgi/image/format=webp,width=300,height=300/usuarios/fotos/BancoFotografiasSyscom/RUIJIE/RGES209GCP/RGES209GCP-p.PNG';
+}
