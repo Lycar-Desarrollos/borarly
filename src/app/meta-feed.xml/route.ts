@@ -46,7 +46,7 @@ function escapeXml(str: string): string {
 
 function toMetaHighResUrl(rawUrl: string): string {
   if (!rawUrl || rawUrl.includes('placehold.co')) return '';
-  const hiRes = rawUrl.trim().replace(/S400\.PNG$/i, 'S1000.PNG');
+  const hiRes = rawUrl.trim().replace(/S400\.PNG(?=\?|$)/i, 'S1000.PNG');
   if (hiRes.includes('syscom.mx')) {
     return `https://borarly.com/api/image-proxy?url=${encodeURIComponent(hiRes)}`;
   }

@@ -46,8 +46,8 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // 2. Fetch directly from source with browser headers and timeout
-    const res = await fetch(cleanUrl, {
+    // 2. Fetch directly from source with browser headers and timeout (if S1000.PNG fails, fallback to S400.PNG)
+    let res = await fetch(cleanUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
@@ -57,9 +57,22 @@ export async function GET(request: NextRequest) {
       signal: AbortSignal.timeout(5000),
     });
 
+    if (!res.ok && /S1000\.PNG(?=\?|$)/i.test(cleanUrl)) {
+      const fallbackS400 = cleanUrl.replace(/S1000\.PNG(?=\?|$)/i, 'S400.PNG');
+      res = await fetch(fallbackS400, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+          'Referer': 'https://www.syscom.mx/',
+        },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
+      });
+    }
+
     const contentType = res.headers.get('content-type') || '';
     if (!res.ok || !contentType.startsWith('image/')) {
-      return NextResponse.redirect(cleanUrl);
+      return NextResponse.redirect(FALLBACK_IMAGE_URL);
     }
 
     const buffer = await res.arrayBuffer();
