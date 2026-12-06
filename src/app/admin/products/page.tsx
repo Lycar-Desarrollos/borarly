@@ -25,11 +25,11 @@ export default async function AdminProductsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold">Gestionar Productos</h1>
-        <Button asChild>
-          <Link href="/admin/products/new">
+        <Link href="/admin/products/new" legacyBehavior passHref>
+          <Button>
             <PlusCircle className="mr-2 h-5 w-5" /> Añadir Nuevo Producto
-          </Link>
-        </Button>
+          </Button>
+        </Link>
       </div>
       
       <Suspense fallback={<DataTableSkeleton />}>

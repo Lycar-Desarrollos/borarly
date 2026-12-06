@@ -4,6 +4,7 @@
 import type { CartItem, Product } from '@/lib/types';
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
 import { useToast } from "@/hooks/use-toast";
+import { trackMeta, commerceParams } from '@/lib/metaPixel';
 // VAT rate is no longer needed here as it's included in the product price.
 
 interface CartContextType {
@@ -65,6 +66,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
       return [...prevItems, { ...product, quantity }];
     });
     toast({ title: "Añadido al carrito", description: `${product.name} ha sido añadido a tu carrito.` });
+    trackMeta('AddToCart', commerceParams([{ id: product.id, quantity, item_price: product.price }], product.price * quantity, { content_name: product.name }));
   }, [toast]);
 
   const removeFromCart = useCallback((productId: string) => {

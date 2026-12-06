@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { trackMeta, commerceParams } from '@/lib/metaPixel';
 import { Loader2, Mail, Phone, Truck, CheckCircle2, ArrowLeft, ShieldCheck, Lock, CreditCard, MapPin, Plus, Edit, Building, Clock, FileDown, Store } from 'lucide-react';
 import { addDoc, collection, doc, Timestamp, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -204,6 +205,20 @@ export default function CheckoutPage() {
     }
   }, [currentUser, authLoading, router]);
 
+  // Meta Pixel: InitiateCheckout (una sola vez por sesión de checkout)
+  const initiateTrackedRef = useRef(false);
+  useEffect(() => {
+    if (initiateTrackedRef.current || cartItems.length === 0 || finalTotal === null) return;
+    initiateTrackedRef.current = true;
+    trackMeta(
+      'InitiateCheckout',
+      commerceParams(
+        cartItems.map((i) => ({ id: i.id, quantity: i.quantity, item_price: i.price })),
+        finalTotal
+      )
+    );
+  }, [cartItems, finalTotal]);
+
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setNewAddressForm(prev => ({ ...prev, [name]: value }));
@@ -389,6 +404,17 @@ export default function CheckoutPage() {
       for (const item of orderItems) {
         await updateProductStock(item.productId, item.quantity).catch(e => console.error("No se pudo descontar stock local", e));
       }
+
+      // Meta Pixel: Purchase (usa orderDocRef.id como eventID para deduplicación)
+      trackMeta(
+        'Purchase',
+        commerceParams(
+          orderItems.map((i) => ({ id: i.productId, quantity: i.quantity, item_price: i.price })),
+          finalTotal,
+          { order_id: orderDocRef.id, payment_method: method }
+        ),
+        `purchase_${orderDocRef.id}`
+      );
 
       setOrderReference(transactionId);
       setCurrentStep(3); // ÉXITO

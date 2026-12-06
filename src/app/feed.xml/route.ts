@@ -40,11 +40,23 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;');
 }
 
+/** Convierte una URL externa de Syscom en URL proxy en alta resolución (>= 1000x1000) apta para Googlebot-Image */
+function toFeedHighResUrl(rawUrl: string): string {
+  if (!rawUrl || rawUrl.includes('placehold.co')) return '';
+  const hiRes = rawUrl.trim().replace(/S400\.PNG$/i, 'S1000.PNG');
+  if (hiRes.includes('syscom.mx')) {
+    return `https://borarly.com/api/image-proxy?url=${encodeURIComponent(hiRes)}`;
+  }
+  return hiRes;
+}
+
 /** Convierte un producto al formato XML de Google Shopping */
 function productToXmlItem(product: Product, googleCategoryId: string): string {
   const availability = product.stock && product.stock > 0 ? 'in_stock' : 'out_of_stock';
-  const imageUrl = product.imageUrls?.[0] || '';
-  if (!imageUrl || imageUrl.includes('placehold.co')) return ''; // Google rechaza placeholders
+  const rawMainUrl = product.imageUrls?.[0] || '';
+  if (!rawMainUrl || rawMainUrl.includes('placehold.co')) return ''; // Google rechaza placeholders
+  const imageUrl = toFeedHighResUrl(rawMainUrl);
+  if (!imageUrl) return '';
 
   if (!product.price || isNaN(product.price)) return ''; // Precio inválido
   const price = product.price.toFixed(2);
@@ -69,10 +81,11 @@ function productToXmlItem(product: Product, googleCategoryId: string): string {
   const brand = product.brand || 'Borarly';
   const model = product.line || product.id; // Modelo de fábrica real (no ID interno)
 
-  // Imágenes adicionales (hasta 10)
+  // Imágenes adicionales (hasta 10) en alta resolución y sin duplicados
   const additionalImages = (product.imageUrls || [])
     .slice(1, 10)
-    .filter(url => url && !url.includes('placehold.co'))
+    .map(url => toFeedHighResUrl(url))
+    .filter(url => Boolean(url) && url !== imageUrl)
     .map(url => `      <g:additional_image_link>${escapeXml(url)}</g:additional_image_link>`)
     .join('\n');
 

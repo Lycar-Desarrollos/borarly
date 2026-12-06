@@ -6,6 +6,7 @@ import { Providers } from './providers';
 import { Toaster } from '@/components/ui/toaster';
 import { Organization, WebSite, WithContext } from 'schema-dts';
 import { JsonLd } from 'react-schemaorg';
+import { MetaPixel } from '@/components/analytics/MetaPixel';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://borarly.com'),
@@ -122,6 +123,7 @@ export default function RootLayout({
           {children}
           <Toaster />
         </Providers>
+        <MetaPixel />
       </body>
     </html>
   );
