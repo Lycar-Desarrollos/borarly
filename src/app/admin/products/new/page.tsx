@@ -4,6 +4,8 @@ import { getCategories } from '@/services/productService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 export default async function NewProductPage() {
   let categories = [];
   let categoryError = null;
@@ -20,7 +22,7 @@ export default async function NewProductPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto p-6">
       <h1 className="text-3xl font-bold">Añadir Nuevo Producto</h1>
       {categoryError && (
             <Alert variant="destructive">

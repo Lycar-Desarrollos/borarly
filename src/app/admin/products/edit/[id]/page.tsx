@@ -6,6 +6,7 @@ import React from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
 
 interface EditProductPageProps {
   params: Promise<{ id: string }>;
@@ -63,7 +64,7 @@ export default async function EditProductPage(props: EditProductPageProps) {
 
     // Render the successful view
     return (
-      <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="space-y-6 max-w-4xl mx-auto p-6">
         <h1 className="text-3xl font-bold">Editar Producto</h1>
         {categoryError && (
             <Alert variant="destructive">

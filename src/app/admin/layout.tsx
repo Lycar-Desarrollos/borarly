@@ -72,6 +72,7 @@ function AdminNavLink({ href, icon: Icon, children }: AdminNavLinkProps) {
 
 const SECTION_TITLES: Record<string, string> = {
   '/admin': 'Dashboard General',
+  '/admin/products': 'Gestión de Productos',
   '/admin/categories': 'Categorías del Catálogo',
   '/admin/orders': 'Gestión de Ventas',
   '/admin/quotes': 'Cotizaciones B2B',
@@ -90,7 +91,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const currentSectionTitle =
     SECTION_TITLES[pathname] ||
-    (pathname.startsWith('/admin/quotes') ? 'Cotizaciones B2B' : 'Panel de Administración');
+    (pathname.startsWith('/admin/products')
+      ? 'Gestión de Productos'
+      : pathname.startsWith('/admin/quotes')
+      ? 'Cotizaciones B2B'
+      : 'Panel de Administración');
 
   useEffect(() => {
     if (!authLoading) {
@@ -152,6 +157,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <SidebarMenu>
               <AdminNavLink href="/admin" icon={LayoutDashboard}>Dashboard</AdminNavLink>
               <AdminNavLink href="/admin/orders" icon={ShoppingCart}>Ventas / Pedidos</AdminNavLink>
+              <AdminNavLink href="/admin/products" icon={PackageIcon}>Productos</AdminNavLink>
               <AdminNavLink href="/admin/quotes" icon={FileText}>Cotizaciones</AdminNavLink>
               <AdminNavLink href="/admin/categories" icon={Tag}>Categorías</AdminNavLink>
               <AdminNavLink href="/admin/hero-slides" icon={ImageIcon}>Carrusel Hero</AdminNavLink>
