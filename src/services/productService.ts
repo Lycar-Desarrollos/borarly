@@ -3,7 +3,7 @@
  * @fileOverview Service functions for managing products and categories using Firestore.
  */
 
-import { db, fetchFirestoreCollectionRest } from '@/lib/firebase';
+import { db, fetchFirestoreCollectionRest, invalidateFirestoreRestCache } from '@/lib/firebase';
 import type { Product, Category, CategoryLevel } from '@/lib/types';
 import {
   collection,
@@ -29,53 +29,123 @@ const PRODUCTS_COLLECTION = 'products';
 const CATEGORIES_COLLECTION = 'categories';
 
 
-// Helper to convert Firestore doc data to Product type, handling Timestamps
-async function docToProduct(docSnapshot: any): Promise<Product> {
-  const data = docSnapshot.data();
+// Helper para convertir datos crudos (REST o Snapshot) de Firestore a Product
+function rawDataToProduct(
+  id: string,
+  data: Record<string, any>,
+  exchangeRate: number,
+  vatRate: number
+): Product {
   let imageUrls = data.imageUrls || [];
   if (!Array.isArray(imageUrls) || imageUrls.length === 0) {
-    imageUrls = ["https://placehold.co/600x400.png"]; 
+    imageUrls = ["https://placehold.co/600x400.png"];
   } else if (imageUrls.some((url: any) => typeof url !== 'string')) {
-    imageUrls = ["https://placehold.co/600x400.png"]; 
+    imageUrls = ["https://placehold.co/600x400.png"];
   }
 
-  // Price calculation logic is now centralized here for consistency
   let finalPrice = 0;
   const costPrice = Number(data.costPrice) || 0;
-  const profitMargin = Number(data.profitMargin) || 0;
+  const rawMargin = Number(data.profitMargin) || 0;
+  // ProductForm guarda margen en porcentaje (ej. 20 = 20%); soportamos también decimal (0.20)
+  const marginFactor = rawMargin > 1 ? rawMargin / 100 : rawMargin;
   const currency = data.currency || 'MXN';
-  
+
   if (costPrice > 0) {
-      const [exchangeRate, vatRate] = await Promise.all([getExchangeRate(), getVatRate()]);
-      const costInMxn = currency === 'USD' 
-          ? costPrice * exchangeRate
-          : costPrice;
-      const priceBeforeTax = costInMxn * (1 + profitMargin);
-      finalPrice = priceBeforeTax * (1 + vatRate);
+    const costInMxn = currency === 'USD' ? costPrice * exchangeRate : costPrice;
+    const priceBeforeTax = costInMxn * (1 + marginFactor);
+    finalPrice = priceBeforeTax * (1 + vatRate);
   } else {
-      // Fallback for older products that might still have a 'price' field
-      finalPrice = typeof data.price === 'number' ? data.price : 0;
+    finalPrice = typeof data.price === 'number' ? data.price : 0;
   }
-  
+
   return {
-    id: docSnapshot.id, // The document ID is the SKU
+    id, // The document ID is the SKU
     name: data.name || '',
     description: data.description || '',
     price: parseFloat(finalPrice.toFixed(2)),
-    currency: currency,
-    costPrice: costPrice,
-    profitMargin: profitMargin,
-    imageUrls: imageUrls, 
-    category: data.category || '', 
-    categoryId: data.categoryId || undefined,
+    currency,
+    costPrice,
+    profitMargin: rawMargin,
+    imageUrls,
+    category: data.category || '',
+    categoryId: data.categoryId || data.category || undefined,
     stock: typeof data.stock === 'number' ? data.stock : 0,
     brand: data.brand || '',
-    line: data.line || '',
+    line: data.line || id,
     series: data.series || '',
     isFeatured: !!data.isFeatured,
     createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : (data.createdAt || new Date(0).toISOString()),
     updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toDate().toISOString() : (data.updatedAt || new Date(0).toISOString()),
   };
+}
+
+// Helper to convert Firestore doc data to Product type, handling Timestamps
+async function docToProduct(docSnapshot: any): Promise<Product> {
+  const data = docSnapshot.data();
+  const [exchangeRate, vatRate] = await Promise.all([getExchangeRate(), getVatRate()]);
+  return rawDataToProduct(docSnapshot.id, data, exchangeRate, vatRate);
+}
+
+/**
+ * Obtiene todos los productos agregados manualmente en Firestore (`products`),
+ * con caché ligera de 30 segundos para reflejar altas/ediciones casi al instante.
+ */
+export async function getManualProducts(): Promise<Product[]> {
+  try {
+    const [docsMap, exchangeRate, vatRate] = await Promise.all([
+      fetchFirestoreCollectionRest(PRODUCTS_COLLECTION, 30000),
+      getExchangeRate(),
+      getVatRate(),
+    ]);
+    const entries = Object.entries(docsMap || {});
+    if (entries.length === 0) return [];
+    return entries.map(([id, data]) => rawDataToProduct(id, data, exchangeRate, vatRate));
+  } catch (error) {
+    console.warn("Error fetching manual Firestore products:", error);
+    return [];
+  }
+}
+
+function filterManualProducts(
+  manualProducts: Product[],
+  categoryFilter?: string,
+  searchTerm?: string,
+  marca?: string,
+  enExistencia?: boolean
+): Product[] {
+  return manualProducts.filter((p) => {
+    if (enExistencia && (p.stock ?? 0) <= 0) return false;
+
+    if (categoryFilter) {
+      const catFilterLower = categoryFilter.trim().toLowerCase();
+      const pCat = (p.category || '').trim().toLowerCase();
+      const pCatId = (p.categoryId || '').trim().toLowerCase();
+      if (pCat !== catFilterLower && pCatId !== catFilterLower) {
+        return false;
+      }
+    }
+
+    if (marca) {
+      const brandLower = marca.trim().toLowerCase();
+      if (!(p.brand || '').toLowerCase().includes(brandLower)) {
+        return false;
+      }
+    }
+
+    if (searchTerm) {
+      const terms = searchTerm
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((t) => t.length > 0);
+      const haystack = `${p.id} ${p.name} ${p.brand || ''} ${p.line || ''} ${p.series || ''} ${p.description || ''}`.toLowerCase();
+      // Coincide si al menos todas las palabras están presentes o si coincide exactamente el SKU/modelo
+      const allMatch = terms.every((t) => haystack.includes(t));
+      if (!allMatch) return false;
+    }
+
+    return true;
+  });
 }
 
 // Helper to convert Firestore doc data to Category type
@@ -123,42 +193,85 @@ export async function getProducts(
   outlet?: boolean
 ): Promise<Product[]> {
   try {
-    // Syscom hace el filtrado por nosotros usando sus IDs
-    let products = await getProductosSyscomMerida(
-      categoryFilter, 
-      searchTerm, 
-      marca, 
-      orden, 
-      sucursal, 
-      nuevo, 
-      cajaAbierta, 
-      enExistencia,
-      oferta,
-      outlet
+    // Consultar productos manuales (Firestore) y catálogo Syscom en paralelo
+    const [manualAll, syscomProducts] = await Promise.all([
+      getManualProducts(),
+      getProductosSyscomMerida(
+        categoryFilter,
+        searchTerm,
+        marca,
+        orden,
+        sucursal,
+        nuevo,
+        cajaAbierta,
+        enExistencia,
+        oferta,
+        outlet
+      ).catch((err) => {
+        console.error("Error fetching Syscom products:", err);
+        return [] as Product[];
+      }),
+    ]);
+
+    const filteredManual = filterManualProducts(
+      manualAll,
+      categoryFilter,
+      searchTerm,
+      marca,
+      enExistencia
     );
 
-    // Con existencia primero. Si el usuario eligio un orden explicito (precio, etc.) se respeta tal cual.
-    if (!orden) {
+    // Unificar: productos manuales primero, sin duplicar SKUs con Syscom
+    const manualIds = new Set(filteredManual.map((p) => p.id));
+    let products: Product[] = [
+      ...filteredManual,
+      ...syscomProducts.filter((p) => !manualIds.has(p.id)),
+    ];
+
+    // Aplicar orden explícito por precio si el usuario lo pidió
+    if (orden === 'precio:asc') {
+      products = [...products].sort((a, b) => (a.price || 0) - (b.price || 0));
+    } else if (orden === 'precio:desc') {
+      products = [...products].sort((a, b) => (b.price || 0) - (a.price || 0));
+    } else if (!orden) {
+      // Con existencia primero. Si el usuario eligió un orden explícito se respeta tal cual.
       products = inStockFirst(products);
     }
 
-    // Mantenemos el límite post-procesado (Syscom pagina de 15 en 15 o similar, pero por si acaso acortamos visualmente)
     if (resultLimit && products.length > resultLimit) {
-        return products.slice(0, resultLimit);
+      return products.slice(0, resultLimit);
     }
-    
+
     return products;
   } catch (error) {
-    console.error("Error fetching Syscom products:", error);
+    console.error("Error fetching merged products:", error);
     return [];
   }
 }
 
-export async function getProductById(id: string): Promise<Product | null> { 
+export async function getProductById(id: string): Promise<Product | null> {
   try {
+    // 1. Buscar primero en productos manuales de Firestore
+    const manualProducts = await getManualProducts();
+    const manualMatch = manualProducts.find((p) => p.id === id);
+    if (manualMatch) {
+      return manualMatch;
+    }
+
+    // 2. Fallback directo por SDK de Firestore (por si acaba de crearse hace < 30s)
+    try {
+      const snap = await getDoc(doc(db, PRODUCTS_COLLECTION, id));
+      if (snap.exists()) {
+        return await docToProduct(snap);
+      }
+    } catch {
+      // ignore client/server SDK differences
+    }
+
+    // 3. Buscar en Syscom
     return await getProductoSyscomById(id);
   } catch (error) {
-    console.error("Error fetching Syscom product by SKU (ID):", id, error);
+    console.error("Error fetching product by SKU (ID):", id, error);
     return null;
   }
 }
@@ -169,11 +282,11 @@ export async function getProductsByIds(ids: string[]): Promise<Product[]> {
     }
     
     try {
-        const fetchPromises = ids.map(id => getProductoSyscomById(id));
+        const fetchPromises = ids.map(id => getProductById(id));
         const results = await Promise.all(fetchPromises);
         return results.filter((p): p is Product => p !== null);
     } catch (error) {
-        console.error("Error fetching Syscom products by IDs:", error);
+        console.error("Error fetching products by IDs:", error);
         return [];
     }
 }
@@ -459,6 +572,7 @@ export async function addProduct(productData: Omit<Product, 'createdAt' | 'updat
     delete (newProductDataForFirestore as any).price;
 
     await setDoc(productDocRef, newProductDataForFirestore);
+    invalidateFirestoreRestCache(PRODUCTS_COLLECTION);
     
     const newDoc = await getDoc(productDocRef);
     return await docToProduct(newDoc);
@@ -500,6 +614,7 @@ export async function updateProduct(
     try {
       const productDocRef = doc(db, PRODUCTS_COLLECTION, currentSku);
       await updateDoc(productDocRef, productDataForFirestore);
+      invalidateFirestoreRestCache(PRODUCTS_COLLECTION);
       const updatedDocSnap = await getDoc(productDocRef);
       return updatedDocSnap.exists() ? await docToProduct(updatedDocSnap) : null;
     } catch (error) {
@@ -556,6 +671,7 @@ export async function deleteProduct(id: string): Promise<void> {
   try {
     const productDocRef = doc(db, PRODUCTS_COLLECTION, id);
     await deleteDoc(productDocRef);
+    invalidateFirestoreRestCache(PRODUCTS_COLLECTION);
   } catch (error) {
     console.error("Error deleting product with SKU (ID):", id, error);
     throw error;
@@ -720,11 +836,19 @@ export async function deleteCategory(id: string): Promise<void> {
 
 export async function getFeaturedProducts(): Promise<Product[]> {
   try {
-    const products = await getProductosSyscomMerida();
-    // Retornamos los primeros 5 como destacados ya que Syscom no tiene flag 'isFeatured'
-    return products.slice(0, 5);
+    const [manualAll, syscomProducts] = await Promise.all([
+      getManualProducts(),
+      getProductosSyscomMerida().catch(() => [] as Product[]),
+    ]);
+    const manualFeatured = manualAll.filter((p) => p.isFeatured);
+    const manualIds = new Set(manualFeatured.map((p) => p.id));
+    const combined = [
+      ...manualFeatured,
+      ...syscomProducts.filter((p) => !manualIds.has(p.id)),
+    ];
+    return combined.slice(0, 8);
   } catch (error) {
-    console.error("Error fetching Syscom featured products:", error);
+    console.error("Error fetching featured products:", error);
     return [];
   }
 }

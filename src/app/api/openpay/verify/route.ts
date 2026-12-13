@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  getOpenpayBaseUrl,
-  getOpenpayAuthHeader,
-  translateOpenpayError,
-} from '@/lib/openpay';
+import { translateOpenpayError } from '@/lib/openpay';
+import { getOpenpayBaseUrl, getOpenpayAuthHeader } from '@/lib/openpayServer';
 
 /**
  * Verifica directamente ante Openpay el estado de una transacción

@@ -56,6 +56,10 @@ export function parseFirestoreFields(fields: Record<string, any> = {}): Record<s
 
 const restCache: Record<string, { data: Record<string, Record<string, any>>; expiresAt: number }> = {};
 
+export function invalidateFirestoreRestCache(collectionName: string): void {
+  delete restCache[collectionName];
+}
+
 /**
  * Fetches an entire Firestore collection via the lightweight REST API (server-safe for Cloudflare Workers,
  * avoiding @grpc/grpc-js / node:http2 crashes in workerd). Cached in memory for 10 minutes.

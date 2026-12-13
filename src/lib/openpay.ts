@@ -12,23 +12,6 @@ export const OPENPAY_PUBLIC_KEY =
 export const OPENPAY_IS_SANDBOX =
   (process.env.NEXT_PUBLIC_OPENPAY_SANDBOX ?? 'true').toLowerCase() !== 'false';
 
-export function getOpenpayPrivateKey(): string {
-  return process.env.OPENPAY_PRIVATE_KEY || '';
-}
-
-export function getOpenpayBaseUrl(): string {
-  const host = OPENPAY_IS_SANDBOX
-    ? 'https://sandbox-api.openpay.mx'
-    : 'https://api.openpay.mx';
-  return `${host}/v1/${OPENPAY_MERCHANT_ID}`;
-}
-
-export function getOpenpayAuthHeader(): string {
-  const privateKey = getOpenpayPrivateKey();
-  const credentials = Buffer.from(`${privateKey}:`).toString('base64');
-  return `Basic ${credentials}`;
-}
-
 export function getPaynetPdfUrl(reference: string): string {
   const dashboardHost = OPENPAY_IS_SANDBOX
     ? 'https://sandbox-dashboard.openpay.mx'

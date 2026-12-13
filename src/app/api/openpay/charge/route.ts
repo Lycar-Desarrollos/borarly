@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  getOpenpayBaseUrl,
-  getOpenpayAuthHeader,
-  getPaynetPdfUrl,
-  translateOpenpayError,
-} from '@/lib/openpay';
+import { getPaynetPdfUrl, translateOpenpayError } from '@/lib/openpay';
+import { getOpenpayBaseUrl, getOpenpayAuthHeader } from '@/lib/openpayServer';
 
 export async function POST(req: NextRequest) {
   try {

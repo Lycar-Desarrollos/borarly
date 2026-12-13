@@ -268,14 +268,43 @@ export default function CheckoutPage() {
   const saveOrderToFirebase = async (
     transactionId: string,
     method: 'openpay_card' | 'paypal' | 'spei' | 'oxxo' = 'openpay_card',
-    extraInstructions?: string
+    extraInstructions?: string,
+    override?: {
+      address?: UserAddress | null;
+      contactEmail?: string;
+      requiresBilling?: boolean;
+      billing?: BillingData | null;
+      isAddingNewAddress?: boolean;
+      isAddingNewBilling?: boolean;
+    }
   ) => {
     if (!currentUser || cartItems.length === 0 || shippingCost === null || finalTotal === null) return;
-    
-    let activeAddress = getFinalAddress();
+
+    const effectiveContactEmail =
+      override?.contactEmail || contactEmail || currentUser.email || '';
+    const effectiveRequiresBilling =
+      override?.requiresBilling !== undefined ? override.requiresBilling : requiresBilling;
+    const effectiveIsAddingAddress =
+      override?.isAddingNewAddress !== undefined ? override.isAddingNewAddress : isAddingNewAddress;
+    const effectiveIsAddingBilling =
+      override?.isAddingNewBilling !== undefined ? override.isAddingNewBilling : isAddingNewBilling;
+
+    let activeAddress: UserAddress = override?.address || getFinalAddress() || {
+      id: 'fallback',
+      alias: 'Dirección Principal',
+      firstName: userProfile?.displayName?.split(' ')[0] || 'Cliente',
+      lastName: userProfile?.displayName?.split(' ').slice(1).join(' ') || '',
+      street: userProfile?.address?.street || 'Pendiente de confirmar',
+      city: userProfile?.address?.city || '',
+      state: (userProfile?.address as any)?.state || '',
+      zip: userProfile?.address?.zip || '',
+      country: userProfile?.address?.country || 'México',
+      phone: userProfile?.address?.phone || '',
+      isDefault: true,
+    };
 
     // Guardar en la libreta si era "Nueva Dirección"
-    if (isAddingNewAddress) {
+    if (effectiveIsAddingAddress && activeAddress.street) {
         const addrToSave = { ...activeAddress, id: `addr_${Date.now()}` };
         try {
             await updateDoc(doc(db, "users", currentUser.uid), {
@@ -287,8 +316,8 @@ export default function CheckoutPage() {
         }
     }
 
-    const finalBilling = getFinalBilling();
-    if (requiresBilling && isAddingNewBilling && finalBilling) {
+    const finalBilling = override?.billing !== undefined ? override.billing : getFinalBilling();
+    if (effectiveRequiresBilling && effectiveIsAddingBilling && finalBilling) {
         const billToSave = { ...finalBilling, id: `bill_${Date.now()}` };
         try {
             await updateDoc(doc(db, "users", currentUser.uid), {
@@ -327,9 +356,9 @@ export default function CheckoutPage() {
       createdAt: new Date().toISOString(), 
       updatedAt: new Date().toISOString(),
       shippingAddress: { 
-          street: activeAddress.street, city: activeAddress.city, zip: activeAddress.zip, country: activeAddress.country, phone: activeAddress.phone, contactEmail: contactEmail 
+          street: activeAddress.street, city: activeAddress.city, zip: activeAddress.zip, country: activeAddress.country, phone: activeAddress.phone, contactEmail: effectiveContactEmail 
       },
-      requiresBilling: requiresBilling,
+      requiresBilling: effectiveRequiresBilling,
       paymentReference: transactionId,
       paymentDetails: {  
         method: method,
@@ -338,7 +367,7 @@ export default function CheckoutPage() {
       },
     };
 
-    if (requiresBilling && finalBilling) {
+    if (effectiveRequiresBilling && finalBilling) {
         finalOrderData.billingDetails = finalBilling;
     }
 
@@ -379,7 +408,7 @@ export default function CheckoutPage() {
             paymentMethod: method,
             customer: {
               name: `${activeAddress.firstName} ${activeAddress.lastName}`.trim() || userProfile?.displayName || '',
-              email: contactEmail,
+              email: effectiveContactEmail,
               phone: activeAddress.phone,
             },
             shipping: {
@@ -394,7 +423,7 @@ export default function CheckoutPage() {
             vatAmount: parseFloat(vatAmount.toFixed(2)),
             shippingCost,
             total: finalTotal,
-            billing: requiresBilling && finalBilling ? finalBilling : null,
+            billing: effectiveRequiresBilling && finalBilling ? finalBilling : null,
           }),
         });
       } catch (e) {
@@ -427,7 +456,15 @@ export default function CheckoutPage() {
 
   // Verificar retorno de 3D Secure (?openpay_3ds=1&id=tr_...)
   useEffect(() => {
-    if (typeof window === 'undefined' || !currentUser || loadingSettings || finalTotal === null) return;
+    if (
+      typeof window === 'undefined' ||
+      !currentUser ||
+      loadingSettings ||
+      finalTotal === null ||
+      cartItems.length === 0
+    ) {
+      return;
+    }
     const params = new URLSearchParams(window.location.search);
     const is3dsReturn = params.get('openpay_3ds');
     const trId = params.get('id');
@@ -435,6 +472,27 @@ export default function CheckoutPage() {
 
     // Limpiar la URL para no reprocesar al recargar
     window.history.replaceState({}, '', '/checkout');
+
+    // Recuperar los datos de envío/facturación guardados antes de redirigir al banco
+    let savedSnapshot: {
+      address?: UserAddress;
+      contactEmail?: string;
+      requiresBilling?: boolean;
+      billing?: BillingData | null;
+      isAddingNewAddress?: boolean;
+      isAddingNewBilling?: boolean;
+    } | undefined;
+    try {
+      const raw = sessionStorage.getItem('openpay_3ds_checkout');
+      if (raw) {
+        savedSnapshot = JSON.parse(raw);
+        if (savedSnapshot?.contactEmail) {
+          setContactEmail(savedSnapshot.contactEmail);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
 
     (async () => {
       setIsProcessingOpenpayCard(true);
@@ -448,7 +506,15 @@ export default function CheckoutPage() {
             title: '¡Autenticación 3D Secure Exitosa!',
             description: `Cargo autorizado por tu banco (${data.authorization || trId}).`,
           });
-          await saveOrderToFirebase(data.authorization || trId, 'openpay_card');
+          await saveOrderToFirebase(
+            data.authorization || trId,
+            'openpay_card',
+            undefined,
+            savedSnapshot
+          );
+          try {
+            sessionStorage.removeItem('openpay_3ds_checkout');
+          } catch {}
         } else {
           toast({
             variant: 'destructive',
@@ -467,7 +533,7 @@ export default function CheckoutPage() {
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser, loadingSettings, finalTotal]);
+  }, [currentUser, loadingSettings, finalTotal, cartItems.length]);
 
   const handleOpenpayCardPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -577,6 +643,22 @@ export default function CheckoutPage() {
 
       // Si el cargo requiere redirección a 3D Secure del banco
       if (chargeData.status === 'charge_pending' && chargeData.redirectUrl) {
+        // Persistir datos de envío y facturación antes de salir del dominio hacia el banco
+        try {
+          sessionStorage.setItem(
+            'openpay_3ds_checkout',
+            JSON.stringify({
+              address: finalAddr,
+              contactEmail: contactEmail || currentUser?.email || '',
+              requiresBilling,
+              billing: getFinalBilling(),
+              isAddingNewAddress,
+              isAddingNewBilling,
+            })
+          );
+        } catch {
+          // ignore storage errors
+        }
         toast({
           title: 'Redirigiendo a 3D Secure de tu banco...',
           description: 'Confirma tu compra en la ventana de seguridad de tu banco.',
