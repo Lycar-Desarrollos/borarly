@@ -15,6 +15,7 @@
 
 import {
   getProductosSyscomMerida,
+  getProductoSyscomById,
   obtenerTipoCambioSyscom,
   getCategoriasSyscomL1,
   getGoogleCategoryByName,
@@ -26,6 +27,36 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 const FETCH_TIMEOUT_MS = 25000;
+
+/**
+ * Catálogo VIP de alto margen ($3,100–$20,000 MXN, utilidad libre $280–$2,500 por venta)
+ * para campañas Advantage+ con Meta Pixel (custom_label_3 = "vip_ads").
+ */
+const VIP_ADS_IDS = new Set<string>([
+  // Wi-Fi Mesh TP-Link Deco (2-Pack y 3-Pack)
+  '207923', // DECOX55-3PACK
+  '188817', // DECOX20-3PACK
+  '237083', // DECO-BE25-2PACK Wi-Fi 7
+  '207922', // DECOX55-2PACK
+  '159281', // DECOM5-3PACK
+  // Cerraduras Inteligentes Biométricas EZVIZ
+  '246852', // CS-DL50FVS/PLUS Facial
+  '250226', // CSDL06PRO Doble Huella
+  '229488', // CS-DL05-R100
+  '231396', // CS-DL04/PRO
+  '229471', // CS-DL05-R200
+  // Cámaras Solares 4G y Videoporteros EZVIZ
+  '228071', // CSEB8/4G/KIT Solar
+  '222694', // CS-HP7 Videoportero 7" Touch 2K
+  '230442', // CS-BC1C/4K Batería 10,400 mAh
+  '224847', // CS-EB8/4G 2K+
+  // Estaciones de Energía EcoFlow y UGREEN NAS
+  '240816', // ECOFLOW EFR3 300W
+  '227605', // ECOFLOW EFR620 800W
+  '240813', // ECOFLOW EFD3 1800W
+  '246325', // ECOFLOW Panel Solar 400W
+  '239397', // UGREEN NAS 2 Bahías Intel N100
+]);
 
 // Palabras clave para clasificar cliente final vs instaladores/B2B
 const CONSUMER_RE =
@@ -108,9 +139,10 @@ function productToMetaXmlItem(product: Product, googleCategoryId: string): strin
     .map((url) => `      <g:additional_image_link>${escapeXml(url)}</g:additional_image_link>`)
     .join('\n');
 
-  const audience = classifyAudience(product);
+  const audience = VIP_ADS_IDS.has(product.id) ? 'cliente_final' : classifyAudience(product);
   const adTier = classifyAdTier(product.price);
   const brandLabel = brand.toUpperCase().substring(0, 40);
+  const vipLabel = VIP_ADS_IDS.has(product.id) ? 'vip_ads' : 'standard';
 
   return `
     <item>
@@ -130,6 +162,7 @@ function productToMetaXmlItem(product: Product, googleCategoryId: string): strin
       <g:custom_label_0>${audience}</g:custom_label_0>
       <g:custom_label_1>${adTier}</g:custom_label_1>
       <g:custom_label_2>${escapeXml(brandLabel)}</g:custom_label_2>
+      <g:custom_label_3>${vipLabel}</g:custom_label_3>
     </item>`;
 }
 
@@ -220,6 +253,21 @@ export async function GET() {
         if (seenIds.has(product.id)) continue;
         seenIds.add(product.id);
         const item = productToMetaXmlItem(product, googleCategoryId);
+        if (item) allItems.push(item);
+      }
+    }
+
+    // Garantizar que los 19 SKUs VIP de alto margen siempre estén presentes en el feed
+    const missingVipIds = Array.from(VIP_ADS_IDS).filter((id) => !seenIds.has(id));
+    if (missingVipIds.length > 0) {
+      const vipProducts = await Promise.all(
+        missingVipIds.map((id) => getProductoSyscomById(id).catch(() => null))
+      );
+      for (const vp of vipProducts) {
+        if (!vp || seenIds.has(vp.id)) continue;
+        seenIds.add(vp.id);
+        const gCat = getGoogleCategoryByName(vp.category || 'Electrónica');
+        const item = productToMetaXmlItem(vp, gCat);
         if (item) allItems.push(item);
       }
     }
