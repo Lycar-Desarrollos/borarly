@@ -147,13 +147,16 @@ function mapearProductoSyscom(p: any, exchangeRate: number, vatRate: number = 0.
     // 1. Costo Base en MXN (después de tipo de cambio)
     const costInMxn = baseMxn;
     
-    // 2. Aplicar Margen de Utilidad (garantizar respaldo de 25% = 0.25 si es 0 o no disponible)
-    const effectiveMargin = typeof profitMargin === 'number' && profitMargin > 0 ? profitMargin : 0.25;
+    // 2. Aplicar Margen de Utilidad (respaldo 29.5% = 0.295 para cubrir 2.9%+IVA de Openpay)
+    const effectiveMargin = typeof profitMargin === 'number' && profitMargin > 0 ? profitMargin : 0.295;
     const priceBeforeTax = costInMxn * (1 + effectiveMargin);
     
     // 3. Aplicar IVA (garantizar respaldo de 16% = 0.16)
     const effectiveVat = typeof vatRate === 'number' && vatRate > 0 ? vatRate : 0.16;
-    const finalPrice = priceBeforeTax * (1 + effectiveVat);
+    const rawFinalPrice = priceBeforeTax * (1 + effectiveVat);
+
+    // 4. Protección para artículos de bajo ticket (< $100 MXN): absorber la tarifa fija de Openpay ($2.50 + IVA = $2.90 -> $3.00)
+    const finalPrice = rawFinalPrice > 0 && rawFinalPrice < 100 ? rawFinalPrice + 3 : rawFinalPrice;
 
     return {
         id: String(p.producto_id), 

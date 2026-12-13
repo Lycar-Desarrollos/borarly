@@ -53,7 +53,9 @@ function rawDataToProduct(
   if (costPrice > 0) {
     const costInMxn = currency === 'USD' ? costPrice * exchangeRate : costPrice;
     const priceBeforeTax = costInMxn * (1 + marginFactor);
-    finalPrice = priceBeforeTax * (1 + vatRate);
+    const rawFinalPrice = priceBeforeTax * (1 + vatRate);
+    // Protección en artículos < $100 MXN para absorber la tarifa fija de Openpay ($2.50 + IVA)
+    finalPrice = rawFinalPrice > 0 && rawFinalPrice < 100 ? rawFinalPrice + 3 : rawFinalPrice;
   } else {
     finalPrice = typeof data.price === 'number' ? data.price : 0;
   }
