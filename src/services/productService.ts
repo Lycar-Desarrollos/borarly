@@ -93,7 +93,7 @@ async function docToProduct(docSnapshot: any): Promise<Product> {
 export async function getManualProducts(): Promise<Product[]> {
   try {
     const [docsMap, exchangeRate, vatRate] = await Promise.all([
-      fetchFirestoreCollectionRest(PRODUCTS_COLLECTION, 30000),
+      fetchFirestoreCollectionRest(PRODUCTS_COLLECTION, 600000),
       getExchangeRate(),
       getVatRate(),
     ]);

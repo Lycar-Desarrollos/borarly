@@ -15,7 +15,7 @@ const TAX_DOC_ID = 'taxes';
 const PROFIT_DOC_ID = 'profit_margin';
 
 const DEFAULT_VAT_RATE = 0.16;      // 16% IVA México obligatorio por defecto
-const DEFAULT_PROFIT_MARGIN = 0.25; // 25% Margen de ganancia comercial por defecto
+const DEFAULT_PROFIT_MARGIN = 0.295; // 29.5% Margen de ganancia comercial (cubre comisión Openpay)
 
 // Caché en memoria (TTL 5 minutos) para evitar agotar la cuota gratuita de 50,000 lecturas diarias de Firestore
 const SETTINGS_CACHE_TTL_MS = 5 * 60 * 1000;

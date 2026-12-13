@@ -78,7 +78,9 @@ export async function fetchFirestoreCollectionRest(
     const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${collectionName}?pageSize=300`;
     const res = await fetch(url, {
       headers: { Accept: 'application/json' },
-    });
+      // Compartir caché en el Data Cache de Next.js / Netlify entre instancias serverless
+      next: { revalidate: Math.max(60, Math.round(ttlMs / 1000)) },
+    } as RequestInit);
     if (!res.ok) {
       const fallbackData = cached?.data || {};
       restCache[collectionName] = { data: fallbackData, expiresAt: Date.now() + ttlMs };
